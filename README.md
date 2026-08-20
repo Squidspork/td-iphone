@@ -91,6 +91,51 @@ This will build Vanilla Conquer executables in the build directory.
 
 To create a portable bundle for macOS we run [macdylibbundler](https://github.com/auriamg/macdylibbundler) in our CI builds as an extra step to add the SDL2 and OpenAL libraries to the bundle. If you wish to create a portable bundle yourself, you will need to do this step manually as CMake will not currently do it for you.
 
+### iOS (VanillaTD, experimental)
+
+This repository includes an **unofficial experimental iOS path** for VanillaTD. It is a fan port of the Vanilla Conquer engine, not an Electronic Arts product, and makes **no claim** to EA trademarks. The source remains under **GPLv3 with EA's additional terms** (see [License.txt](License.txt)).
+
+iOS packaging ideas were adapted from community ports such as [cnc-port](https://github.com/dk8827/cnc-port) and [ra-port](https://github.com/dk8827/ra-port); those game trees are **not** vendored here. Vanilla Conquer stays the engine.
+
+#### Requirements (Mac + Xcode)
+
+- Full **Xcode** (not only Command Line Tools)
+- CMake
+- Local freeware C&C Gold data (see below)
+- SDL2 sources fetched locally under `ios/third_party/SDL` (gitignored; see [ios/SDL2.md](ios/SDL2.md))
+
+#### Point at local Gold files
+
+Prepare disc trees on your machine (nothing is downloaded by the script):
+
+```sh
+scripts/prepare_td_assets_from_local.sh \
+  --gdi /path/to/gdi-disc \
+  --nod /path/to/nod-disc
+```
+
+Output is written to `assets/vanillatd/` which is gitignored. **Never commit MIX, ISO, VQA, AUD, or other game binaries.**
+
+#### Simulator vs device
+
+Simulator (default, unsigned):
+
+```sh
+scripts/build_ios_debug.sh --simulator
+```
+
+Physical device (signed) — set your Apple team id:
+
+```sh
+VANILLA_IOS_DEVELOPMENT_TEAM=TEAMID scripts/build_ios_debug.sh --device
+```
+
+`DEVELOPMENT_TEAM` / `VANILLA_IOS_DEVELOPMENT_TEAM` is required for device builds; simulator builds disable code signing.
+
+CMake cache options of interest: `VANILLA_IOS_SDL2_DIR`, `VANILLA_IOS_BUNDLED_ASSETS_DIR`, `VANILLA_IOS_BUNDLE_ID`. Landscape identity lives in `ios/Info.plist.in`.
+
+This Linux CI/dev environment cannot run Xcode; use a Mac to produce the `.app`. Desktop Linux/macOS configures remain supported.
+
 ### Icons
 
 CMake will attempt to generate icons in an appropriate format for Windows and macOS if ImageMagick is found in the system PATH. Otherwise you will end up with generic "program" icons.

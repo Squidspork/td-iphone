@@ -184,11 +184,23 @@ const char* PathsClass::Data_Path()
             Program_Path();
         }
 
+#if defined(__APPLE__) && defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+        /*
+        ** iOS app bundles are read-only. Bundled freeware game data is expected
+        ** under <App>.app/assets/vanillatd (see scripts/prepare_td_assets_from_local.sh).
+        */
+        DataPath = ProgramPath + "/assets/vanillatd/play";
+        if (!Suffix.empty()) {
+            /* Suffix retained for API compatibility; iOS layout is fixed. */
+            (void)Suffix;
+        }
+#else
         DataPath = ProgramPath.substr(0, ProgramPath.find_last_of("/")) + SEP + "share";
 
         if (!Suffix.empty()) {
             DataPath += SEP + Suffix;
         }
+#endif
     }
 
     return DataPath.c_str();
@@ -197,7 +209,13 @@ const char* PathsClass::Data_Path()
 const char* PathsClass::User_Path()
 {
     if (UserPath.empty()) {
-#ifdef __APPLE__
+#if defined(__APPLE__) && defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+        /*
+        ** Writable sandbox: Documents/Vanilla-Conquer/<suffix>.
+        ** HOME is the app container on iOS.
+        */
+        UserPath = User_Home() + "/Documents/Vanilla-Conquer";
+#elif defined(__APPLE__)
         UserPath = User_Home() + "/Library/Application Support/Vanilla-Conquer";
 #else
         UserPath = Get_Posix_Default("XDG_CONFIG_HOME", ".config") + "/vanilla-conquer";
