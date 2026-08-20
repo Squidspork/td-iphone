@@ -39,7 +39,10 @@
 #include <stdint.h>
 
 #ifdef SDL_BUILD
+/* iOS needs SDL2main / UIKit entry; desktop keeps SDL_MAIN_HANDLED. */
+#ifndef VANILLA_IOS
 #define SDL_MAIN_HANDLED
+#endif
 #include <SDL.h>
 #endif
 

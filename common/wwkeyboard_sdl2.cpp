@@ -83,6 +83,41 @@ void WWKeyboardClassSDL2::Fill_Buffer_From_System(void)
 
             Put_Mouse_Message(key, x, y, event.type == SDL_MOUSEBUTTONDOWN ? false : true);
         } break;
+#if defined(VANILLA_IOS)
+        /*
+        ** Minimal touch-as-mouse stub: a finger tap becomes a left click.
+        ** Gesture polish can grow later without changing desktop builds.
+        */
+        case SDL_FINGERDOWN:
+        case SDL_FINGERUP: {
+            float scale_x = 1.0f, scale_y = 1.0f;
+            Get_Video_Scale(scale_x, scale_y);
+            int win_w = 0;
+            int win_h = 0;
+            SDL_Window* focus = SDL_GetMouseFocus();
+            if (focus == nullptr) {
+                focus = SDL_GetKeyboardFocus();
+            }
+            if (focus != nullptr) {
+                SDL_GetWindowSize(focus, &win_w, &win_h);
+            }
+            if (win_w <= 0) {
+                win_w = 1;
+            }
+            if (win_h <= 0) {
+                win_h = 1;
+            }
+            if (scale_x <= 0.0f) {
+                scale_x = 1.0f;
+            }
+            if (scale_y <= 0.0f) {
+                scale_y = 1.0f;
+            }
+            int x = static_cast<int>((event.tfinger.x * static_cast<float>(win_w)) / scale_x);
+            int y = static_cast<int>((event.tfinger.y * static_cast<float>(win_h)) / scale_y);
+            Put_Mouse_Message(VK_LBUTTON, x, y, event.type == SDL_FINGERUP);
+        } break;
+#endif
         case SDL_WINDOWEVENT:
             switch (event.window.event) {
             case SDL_WINDOWEVENT_EXPOSED:

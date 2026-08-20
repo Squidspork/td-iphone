@@ -215,9 +215,42 @@ if(BUILD_VANILLATD)
     endif()
 
     # A target must include the icon for the custom command to run.
-    add_executable(VanillaTD ${TIBDAWN_SRC} ${TIBDAWN_NET_SRC} ${TIBDAWN_HEADERS} ${VANILLATD_RC} ${VANILLATD_ICON})
+    add_executable(VanillaTD ${MAKE_BUNDLE_OPTION} ${TIBDAWN_SRC} ${TIBDAWN_NET_SRC} ${TIBDAWN_HEADERS} ${VANILLATD_RC} ${VANILLATD_ICON})
 
-    if(MAKE_BUNDLE)
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        enable_language(OBJC)
+        target_sources(VanillaTD PRIVATE "${CMAKE_SOURCE_DIR}/ios/src/ios_app_delegate.m")
+        if(VANILLA_IOS_SDL2_DIR)
+            target_include_directories(VanillaTD PRIVATE
+                "${VANILLA_IOS_SDL2_DIR}/src/video/uikit"
+                "${VANILLA_IOS_SDL2_DIR}/include"
+            )
+        endif()
+        set_target_properties(VanillaTD PROPERTIES
+            MACOSX_BUNDLE TRUE
+            MACOSX_BUNDLE_INFO_PLIST "${CMAKE_SOURCE_DIR}/ios/Info.plist.in"
+            MACOSX_BUNDLE_GUI_IDENTIFIER "${VANILLA_IOS_BUNDLE_ID}"
+            MACOSX_BUNDLE_BUNDLE_NAME "VanillaTD"
+            MACOSX_BUNDLE_BUNDLE_VERSION "1"
+            MACOSX_BUNDLE_SHORT_VERSION_STRING "0.1-ios"
+            MACOSX_BUNDLE_COPYRIGHT "Unofficial fan port based on code released under GPLv3 by EA"
+            XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${VANILLA_IOS_BUNDLE_ID}"
+            XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
+            XCODE_ATTRIBUTE_CODE_SIGN_STYLE "Automatic"
+            XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC "YES"
+        )
+        if(EXISTS "${VANILLA_IOS_BUNDLED_ASSETS_DIR}")
+            add_custom_command(TARGET VanillaTD POST_BUILD
+                COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_BUNDLE_DIR:VanillaTD>/assets"
+                COMMAND "${CMAKE_COMMAND}" -E copy_directory
+                        "${VANILLA_IOS_BUNDLED_ASSETS_DIR}"
+                        "$<TARGET_BUNDLE_DIR:VanillaTD>/assets/vanillatd"
+                COMMENT "Copying local VanillaTD assets into the iOS app bundle"
+            )
+        else()
+            message(STATUS "VANILLA_IOS_BUNDLED_ASSETS_DIR not present yet; skip bundle asset copy (${VANILLA_IOS_BUNDLED_ASSETS_DIR})")
+        endif()
+    elseif(MAKE_BUNDLE)
         set_source_files_properties(${VANILLATD_ICON} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
         set_target_properties(VanillaTD PROPERTIES
             MACOSX_BUNDLE True
